@@ -45,7 +45,7 @@ Any interruption leaves the watch in update mode: start the update again.
 `app/build/screens`. Without the release key (`ROCK_APP_KEY`, `ROCK_APP_KEY_PASSWORD`) it signs with your debug key.
 
 **A new version:** raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe it in `CHANGELOG.md`, push to the branch `beta`.
-It appears as a beta; [**Release** in rock-releases](https://github.com/TheCez/rock-releases/actions/workflows/release.yml) makes it the latest, and within a day `main` follows by itself. Secrets: `ROCK_APP_KEY` (base64 of the key store), `ROCK_APP_KEY_PASSWORD`, `RELEASES_KEY`.
+It appears as a beta; [**Release** in rock-releases](https://github.com/TheCez/rock-releases/actions/workflows/release.yml) makes it the latest, and **Actions → Merge what was released** here merges it into `main`. Secrets: `ROCK_APP_KEY` (base64 of the key store), `ROCK_APP_KEY_PASSWORD`, `RELEASES_KEY`.
 
 ## Credits
 

@@ -18,13 +18,9 @@ and settings. Get it from [rock-releases](https://github.com/TheCez/rock-release
 
 No account, no tracking: it only talks to GitHub and to your watch.
 
-## The first time
+## Install
 
-1. Follow [fanoush's guide](https://github.com/fanoush/ds-d6/tree/master/espruino/DFU/Magic3) carefully, until the watch shows up as `DfuTarg`.
-2. With this app, install **Espruino** first.
-3. Once Espruino has started, switch to **PebbleOS** from there.
-
-From then on, update and switch as you like. More: [how to install](https://github.com/TheCez/rock-releases#install).
+**[How to install](https://github.com/TheCez/rock-releases#install)**: in the releases repository, with all downloads.
 
 ## How an update works
 

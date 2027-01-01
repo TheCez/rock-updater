@@ -489,7 +489,8 @@ fun duration(seconds: Int) = when {
     else -> "${(seconds + 30) / 60} min"
 }
 
-/** "v4.48.0-rock16" is "4.48.0 (16)"; older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
-fun version(build: String) = Regex("v?([0-9v.]+)-(?:rock)?(\\d+(?=-g|$)|[0-9a-f]{8})(-g[0-9a-f]+.*)?").matchEntire(build)?.let { "${it.groupValues[1]} (${it.groupValues[2]})" } ?: build
+/** "v4.48.0-rock16" is "4.48.0 build 16"; older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
+fun version(build: String) = Regex("v?([0-9v.]+)-rock(\\d+)").matchEntire(build)?.let { "${it.groupValues[1]} build ${it.groupValues[2]}" }
+    ?: Regex("v?([0-9v.]+)-(\\d+(?=-g)|[0-9a-f]{8})(-g[0-9a-f]+.*)?").matchEntire(build)?.let { "${it.groupValues[1]} (${it.groupValues[2]})" } ?: build
 
 fun size(bytes: Long) = "${bytes / 1024} KB"

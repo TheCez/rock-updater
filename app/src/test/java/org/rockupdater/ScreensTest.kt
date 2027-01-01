@@ -99,17 +99,17 @@ class ScreensTest {
     @Test fun latestAndBeta() {
         val offers = mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), release(Os.PEBBLE, "v4.49.0-rock17", true)), null to Offers(release(null, "2.7", false)))
         show("14_offers", false, WatchState.Connected(info), online = Online(offers, "2.6"))
-        press("Download beta 4.49.0 (17)"); assertEquals("v4.49.0-rock17", asked!!.version)
-        press("Download 4.48.0 (16)"); assertEquals("v4.48.0-rock16", asked!!.version)
+        press("Download beta 4.49.0 build 17"); assertEquals("v4.49.0-rock17", asked!!.version)
+        press("Download 4.48.0 build 16"); assertEquals("v4.48.0-rock16", asked!!.version)
         press("Download 2.7"); assertEquals(null, asked!!.os)
     }
     @Test fun haveTheBeta() {
         val beta = release(Os.PEBBLE, "v4.49.0-rock17", true)
         show("15_have_beta", true, WatchState.Connected(info), saved = both + (Os.PEBBLE to BUNDLE.copy(build = beta.version)), online = Online(mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), beta)), "2.6"))
-        button("·  Beta").assertExists(); button("Go back to 4.48.0 (16)").assertExists()
+        button("·  Beta").assertExists(); button("Go back to 4.48.0 build 16").assertExists()
         rule.onAllNodesWithText("Download", substring = true).assertCountEquals(0)
     }
-    @Test fun downloading() = show("16_downloading", false, WatchState.Connected(info), file = FileState.Downloading("PebbleOS 4.48.0 (16)", .4f))
+    @Test fun downloading() = show("16_downloading", false, WatchState.Connected(info), file = FileState.Downloading("PebbleOS 4.48.0 build 16", .4f))
     @Test fun newAssets() {
         show("4_new_assets", false, WatchState.Connected(info.copy(assetsCrc = 1)))
         press("Update PebbleOS")

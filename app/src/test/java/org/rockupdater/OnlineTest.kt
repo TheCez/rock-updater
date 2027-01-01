@@ -26,7 +26,7 @@ class OnlineTest {
         assertTrue("builds from before the numbers", newer("v4.48.0-rock3", "v4.48.0-1438-g2a10d2506"))
         assertTrue(newer("2v29.655-rock2", "2v29.655-1234abcd"))
         assertTrue(newer("2.10", "2.9")); assertTrue(newer("3", "2.9.1")); assertFalse(newer("2.6", "2.6")); assertFalse(newer("2.5", "2.6"))
-        assertEquals("4.48.0 (16)", version("v4.48.0-rock16")); assertEquals("2v29.655 (7)", version("2v29.655-rock7"))
+        assertEquals("4.48.0 build 16", version("v4.48.0-rock16")); assertEquals("2v29.655 build 7", version("2v29.655-rock7"))
     }
 
     @Test fun betaUntilItIsReleased() {

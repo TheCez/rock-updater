@@ -11,7 +11,8 @@ and settings. Get it from [rock-releases](https://github.com/TheCez/rock-release
 ## What it does
 
 - **Finds updates** for both systems and for itself in [rock-releases](https://github.com/TheCez/rock-releases), once a day and with *Look for new
-  versions*. Only a higher build number counts as new. A **Beta** passed the automatic checks but hasn't been tried on a watch yet.
+  versions*. Only a higher version counts as new.
+- **Latest or Beta**: *Latest* shows only versions that were tried on a watch; *Beta* also the newest builds, which only passed the automatic checks.
 - **Or takes a file**: *Choose file*, for a `…_update.zip` you have.
 - **Switches quickly**: each system keeps a packed copy of itself on the watch. A 4 KB program swaps them, without a long transfer.
 - **Checks everything**: SHA-256 of each download and part, no packages that touch the bootloader, and the assets by checksum on the watch.

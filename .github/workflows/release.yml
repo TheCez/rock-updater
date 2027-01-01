@@ -1,0 +1,26 @@
+# Click this after trying the beta on a watch: merges the branch beta into main, and makes that build the latest version in
+# rock-releases. Rock Updater then shows it as the latest, and no longer as a beta.
+name: Release
+on:
+  workflow_dispatch:
+    inputs:
+      tested: { description: 'Number of the beta you tested, as the app shows it (empty: the newest)', default: '' }
+permissions: { contents: write }
+concurrency: { group: release }
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: beta, fetch-depth: 0 }
+      - env: { GH_TOKEN: "${{ github.token }}", RELEASES_KEY: "${{ secrets.RELEASES_KEY }}", TESTED: "${{ inputs.tested }}" }
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          n="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          [ -z "$TESTED" ] || [ "$TESTED" = "$n" ] || stop "You tested $TESTED, but the branch beta is at $n by now: try that one first."
+          tag="$(gh api "repos/TheCez/rock-releases/releases?per_page=100" | jq -r --arg a "app-" --arg z "app-$n" '[.[].tag_name | select(startswith($a) and endswith($z))][0] // empty')"
+          [ -n "$tag" ] || stop "Build $n isn't in rock-releases: did its build fail?"
+          git fetch -q origin main; git merge-base --is-ancestor origin/main HEAD || stop "main has changes that beta lacks: merge main into beta, and test that build."
+          git push -q origin HEAD:main
+          ./publish.sh --release "$tag"
+          echo "$tag is released, and beta is merged into main." >> "$GITHUB_STEP_SUMMARY"

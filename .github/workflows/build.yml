@@ -1,7 +1,7 @@
 # Tests and builds the app. A version that isn't in the releases repository yet goes there as a beta.
 name: Build
 on:
-  push: { branches: [main], paths: [app/**, gradle/**, '*.kts', build.sh, .github/workflows/build.yml] }
+  push: { branches: [beta], paths: [app/**, gradle/**, '*.kts', build.sh, .github/workflows/build.yml] }
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

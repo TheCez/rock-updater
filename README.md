@@ -48,8 +48,8 @@ Any interruption leaves the watch in update mode: start the update again.
 `./build.sh [update.zip]` tests and builds `dist/RockUpdater.apk` with JDK 17 and the Android SDK; the tests draw every screen into
 `app/build/screens`. Without the release key (`ROCK_APP_KEY`, `ROCK_APP_KEY_PASSWORD`) it signs with your debug key.
 
-**A new version:** raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe it in `CHANGELOG.md`, push. It appears as a beta;
-**Release** in rock-releases makes it the latest. Secrets: `ROCK_APP_KEY` (base64 of the key store), `ROCK_APP_KEY_PASSWORD`, `RELEASES_KEY`.
+**A new version:** raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe it in `CHANGELOG.md`, push to the branch `beta`.
+It appears as a beta; **Actions → Release** merges it into `main` and makes it the latest. Secrets: `ROCK_APP_KEY` (base64 of the key store), `ROCK_APP_KEY_PASSWORD`, `RELEASES_KEY`.
 
 ## Credits
 

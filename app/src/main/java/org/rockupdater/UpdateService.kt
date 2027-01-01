@@ -47,6 +47,10 @@ class Memory(context: Context) {
     var dfuAddress: String?
         get() = prefs.getString("dfu_address", null)
         set(value) = prefs.edit().putString("dfu_address", value).apply()
+    /** Offer betas too, not only what was tried on a watch */
+    var betas: Boolean
+        get() = prefs.getBoolean("betas", false)
+        set(value) = prefs.edit().putBoolean("betas", value).apply()
     /** The version of [os] that the watch keeps a copy of */
     fun copy(os: Os) = prefs.getString("copy_${os.slot}", null)
     fun setCopy(os: Os, build: String?) = prefs.edit().putString("copy_${os.slot}", build).apply()

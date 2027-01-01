@@ -41,6 +41,9 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -115,12 +118,12 @@ fun App(
     watch: WatchState, saved: Map<Os, Bundle>, file: FileState, update: UpdateState, resendAssets: Boolean, knownAssets: Long?, copies: Map<Os, String?>, lastSpeed: Float?,
     onPermission: () -> Unit, onTurnOn: () -> Unit, onPick: () -> Unit, onResendAssets: (Boolean) -> Unit,
     onStart: (Os, Boolean) -> Unit, onStop: () -> Unit, onClose: () -> Unit,
-    online: Online = Online(), onLook: () -> Unit = {}, onDownload: (Release) -> Unit = {},
+    online: Online = Online(), onLook: () -> Unit = {}, onDownload: (Release) -> Unit = {}, betas: Boolean = true, onBetas: (Boolean) -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
         AnimatedContent(update, Modifier.widthIn(max = 560.dp), contentKey = { it::class }, label = "screen") { state ->
             when (state) {
-                UpdateState.Idle -> Home(watch, saved, file, resendAssets, knownAssets, copies, lastSpeed, onPermission, onTurnOn, onPick, onResendAssets, onStart, online, onLook, onDownload)
+                UpdateState.Idle -> Home(watch, saved, file, resendAssets, knownAssets, copies, lastSpeed, onPermission, onTurnOn, onPick, onResendAssets, onStart, online, onLook, onDownload, betas, onBetas)
                 is UpdateState.Running -> Updating(state.progress, onStop)
                 is UpdateState.Done -> Finished(state, onClose)
                 is UpdateState.Failed -> Failed(state.message, onClose)
@@ -135,7 +138,7 @@ fun App(
 private fun Home(
     watch: WatchState, saved: Map<Os, Bundle>, file: FileState, resendAssets: Boolean, knownAssets: Long?, copies: Map<Os, String?>, lastSpeed: Float?,
     onPermission: () -> Unit, onTurnOn: () -> Unit, onPick: () -> Unit, onResendAssets: (Boolean) -> Unit, onStart: (Os, Boolean) -> Unit,
-    online: Online, onLook: () -> Unit, onDownload: (Release) -> Unit,
+    online: Online, onLook: () -> Unit, onDownload: (Release) -> Unit, betas: Boolean, onBetas: (Boolean) -> Unit,
 ) {
     val info = (watch as? WatchState.Connected)?.info
     val lowBattery = info?.battery != null && info.battery < MIN_BATTERY
@@ -144,7 +147,7 @@ private fun Home(
         Text("Rock Updater", Modifier.padding(top = 24.dp, bottom = 4.dp), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.SemiBold)
         WatchCard(watch, onPermission, onTurnOn)
         AnimatedVisibility(file != FileState.None) { FileCard(file) }
-        val app = online.offers[null]?.all.orEmpty().filter { newer(it.version, online.app) }
+        val app = online.offers[null]?.shown(betas).orEmpty().filter { newer(it.version, online.app) }
         if (app.isNotEmpty()) Panel(MaterialTheme.colorScheme.tertiaryContainer) {
             Text("New Rock Updater", style = MaterialTheme.typography.titleLarge)
             Text("You have ${online.app}. Android asks before it installs.", Modifier.padding(bottom = 10.dp), style = MaterialTheme.typography.bodyMedium)
@@ -156,7 +159,7 @@ private fun Home(
             // In update mode, with Espruino or an older firmware, the watch can't tell: then what this phone last installed counts
             val onWatch = info?.assetsCrc ?: knownAssets.takeIf { info?.os != Os.PEBBLE }
             val same = bundle != null && bundle.assetsCrc == onWatch
-            SystemCard(os, bundle, info, ready, same, onWatch != null, resendAssets, copies[os], lastSpeed, !file.busy, onPick, onResendAssets, online.offers[os] ?: Offers(), onDownload) {
+            SystemCard(os, bundle, info, ready, same, onWatch != null, resendAssets, copies[os], lastSpeed, !file.busy, onPick, onResendAssets, online.offers[os] ?: Offers(), betas, onDownload) {
                 onStart(os, bundle?.assetsCrc != null && (!same || resendAssets))
             }
         }
@@ -165,8 +168,20 @@ private fun Home(
             Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        TextButton(onLook, Modifier.align(Alignment.CenterHorizontally), enabled = !online.looking) {
-            Text(when { online.looking -> "Looking for new versions"; online.failed -> "No answer from GitHub. Try again"; else -> "Look for new versions" })
+        Panel {
+            Text("Versions", style = MaterialTheme.typography.titleLarge)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
+                listOf("Latest", "Beta").forEachIndexed { i, name ->
+                    SegmentedButton(betas == (i == 1), { onBetas(i == 1) }, SegmentedButtonDefaults.itemShape(i, 2)) { Text(name) }
+                }
+            }
+            Text(
+                if (betas) "Shows the newest builds too, before anyone has tried them on a watch." else "Shows only versions that were tried on a watch.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(onLook, Modifier.align(Alignment.CenterHorizontally), enabled = !online.looking) {
+                Text(when { online.looking -> "Looking for new versions"; online.failed -> "No answer from GitHub. Try again"; else -> "Look for new versions" })
+            }
         }
         var licences by rememberSaveable { mutableStateOf(false) }
         TextButton({ licences = true }, Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp)) { Text("About and licences") }
@@ -202,7 +217,7 @@ private fun OfferButton(release: Release, have: String?, enabled: Boolean, onDow
 @Composable
 private fun SystemCard(
     os: Os, bundle: Bundle?, info: WatchInfo?, ready: Boolean, same: Boolean, known: Boolean, resend: Boolean, copy: String?, speed: Float?,
-    canPick: Boolean, onPick: () -> Unit, onResend: (Boolean) -> Unit, offers: Offers, onDownload: (Release) -> Unit, onStart: () -> Unit,
+    canPick: Boolean, onPick: () -> Unit, onResend: (Boolean) -> Unit, offers: Offers, betas: Boolean, onDownload: (Release) -> Unit, onStart: () -> Unit,
 ) = Panel {
     val colors = MaterialTheme.colorScheme
     val here = info?.os == os
@@ -213,7 +228,8 @@ private fun SystemCard(
             Text(os.title, style = MaterialTheme.typography.titleLarge)
             Text(
                 when {
-                    bundle == null && offers.all.isNotEmpty() -> "Not in this app yet."
+                    bundle == null && offers.shown(betas).isNotEmpty() -> "Not in this app yet."
+                    bundle == null && offers.beta != null -> "Only a beta so far. Choose Beta below to see it."
                     bundle == null -> "No file yet. Choose ${os.example}."
                     here && info.firmware == bundle.build -> label(bundle.build, offers) + "\nThe watch already runs this version."
                     else -> label(bundle.build, offers) + "\nSaved in this app  ·  ${bundle.created}"
@@ -224,7 +240,7 @@ private fun SystemCard(
         if (bundle != null) TextButton(onPick, enabled = canPick) { Text("Choose file") }
     }
     Spacer(Modifier.height(14.dp))
-    offers.all.filter { it.version != bundle?.build }.forEach { OfferButton(it, bundle?.build, canPick, onDownload) }
+    offers.shown(betas).filter { it.version != bundle?.build }.forEach { OfferButton(it, bundle?.build, canPick, onDownload) }
     if (bundle == null) {
         FilledTonalButton(onPick, Modifier.fillMaxWidth().heightIn(min = 52.dp), enabled = canPick) { Text("Choose file", style = MaterialTheme.typography.titleMedium) }
         return@Panel

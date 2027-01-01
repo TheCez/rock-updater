@@ -1,5 +1,9 @@
 # Changes
 
+## 2.10
+
+- A choice between "Latest" (only versions tried on a watch) and "Beta" (the newest builds too), for both systems and this app.
+
 ## 2.9
 
 - Espruino shows its own version, 2v29.655; our number only follows after a fix of ours: 2v29.655.002.

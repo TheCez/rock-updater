@@ -34,7 +34,8 @@ data class Release(val os: Os?, val version: String, val beta: Boolean, val url:
 
 /** [latest]: tried on a watch. [beta]: newer than that, and not tried yet; once it is released, it's the latest and no beta any more. */
 data class Offers(val latest: Release? = null, val beta: Release? = null) {
-    val all get() = listOfNotNull(latest, beta)
+    /** What to offer, by the choice between "Latest" and "Beta" */
+    fun shown(betas: Boolean) = listOfNotNull(latest, beta.takeIf { betas })
 }
 
 private val OURS = Regex("v?(\\d+(?:[v.]\\d+)*)-(\\d{3,5})")
@@ -161,7 +162,7 @@ class DailyCheck : JobService() {
         val told = prefs.getStringSet("told", emptySet())!!
         val news = fetchReleases().flatMap { (os, offers) ->
             val mine = if (os == null) appVersion(this) else savedBundle(filesDir, os)?.build
-            offers.all.filter { mine != null && newer(it.version, mine) }
+            offers.shown(Memory(this).betas).filter { mine != null && newer(it.version, mine) }
         }.filter { it.url !in told }
         if (news.isEmpty()) return
         val manager = getSystemService(NotificationManager::class.java)

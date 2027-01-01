@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private var file by mutableStateOf<FileState>(FileState.None)
     private var resendAssets by mutableStateOf(false)
     private var online by mutableStateOf(Online())
+    private var betas by mutableStateOf(false)
 
     private val askPermissions = registerForActivityResult(RequestMultiplePermissions()) {}
     private val turnOn = registerForActivityResult(StartActivityForResult()) {}
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) openedFile(intent)
         DailyCheck.plan(this)
+        betas = Memory(this).betas
         lookOnline()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { lookForWatch() } }
         setContent {
@@ -80,6 +82,7 @@ class MainActivity : ComponentActivity() {
                         UpdateService.state.value = UpdateState.Idle
                     },
                     online = online, onLook = ::lookOnline, onDownload = ::get,
+                    betas = betas, onBetas = { betas = it; Memory(this).betas = it },
                 )
             }
         }

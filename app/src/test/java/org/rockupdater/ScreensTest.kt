@@ -36,15 +36,16 @@ class ScreensTest {
 
     private var started: Pair<Os, Boolean>? = null
     private var asked: Release? = null
+    private var chosen: Boolean? = null
     private val info = WatchInfo(Os.PEBBLE, "Pebble 3A7F", "00:11", BUNDLE.build, 82, BUNDLE.assetsCrc)
     private val espruino = WatchInfo(Os.ESPRUINO, "Espruino C16 3a7f", "00:22", ESPRUINO.build, 74, null)
     private val both = mapOf(Os.PEBBLE to BUNDLE, Os.ESPRUINO to ESPRUINO)
 
-    private fun show(name: String, dark: Boolean, watch: WatchState, saved: Map<Os, Bundle> = both, update: UpdateState = UpdateState.Idle, speed: Float? = null, file: FileState = FileState.None, known: Long? = null, copies: Map<Os, String?> = emptyMap(), online: Online = Online()) {
+    private fun show(name: String, dark: Boolean, watch: WatchState, saved: Map<Os, Bundle> = both, update: UpdateState = UpdateState.Idle, speed: Float? = null, file: FileState = FileState.None, known: Long? = null, copies: Map<Os, String?> = emptyMap(), online: Online = Online(), betas: Boolean = true) {
         rule.mainClock.autoAdvance = false // the waves never stop
         rule.setContent {
             AppTheme(dark, dynamic = false) {
-                App(watch, saved, file, update, false, known, copies, speed, {}, {}, {}, {}, { os, assets -> started = os to assets }, {}, {}, online, {}, { asked = it })
+                App(watch, saved, file, update, false, known, copies, speed, {}, {}, {}, {}, { os, assets -> started = os to assets }, {}, {}, online, {}, { asked = it }, betas, { chosen = it })
             }
         }
         rule.mainClock.advanceTimeBy(1500)
@@ -108,6 +109,15 @@ class ScreensTest {
         show("15_have_beta", true, WatchState.Connected(info), saved = both + (Os.PEBBLE to BUNDLE.copy(build = beta.version)), online = Online(mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-016", false), beta)), "2.6"))
         button("·  Beta").assertExists(); button("Go back to 4.48.0.016").assertExists()
         rule.onAllNodesWithText("Download", substring = true).assertCountEquals(0)
+    }
+    @Test fun latestOnly() {
+        val beta = release(Os.PEBBLE, "v4.49.0-001", true)
+        val offers = mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-002", false), beta), Os.ESPRUINO to Offers(null, release(Os.ESPRUINO, "2v30-001", true)), null to Offers(null, release(null, "9.9", true)))
+        show("18_latest_only", false, WatchState.Connected(info), saved = mapOf(Os.PEBBLE to BUNDLE), online = Online(offers, "2.6"), betas = false)
+        button("Download 4.48.0.002").assertExists(); button("Only a beta so far").assertExists()
+        rule.onAllNodesWithText("Download beta", substring = true).assertCountEquals(0)
+        rule.onAllNodesWithText("New Rock Updater").assertCountEquals(0)
+        rule.onNodeWithText("Beta").performSemanticsAction(SemanticsActions.OnClick); assertEquals(true, chosen)
     }
     @Test fun updateOnlyWhenNewer() {
         show("17_update", false, WatchState.Connected(info.copy(firmware = "v4.48.0-001")), saved = both + (Os.PEBBLE to BUNDLE.copy(build = "v4.48.0-002")))

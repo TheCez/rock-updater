@@ -27,7 +27,7 @@ class OnlineTest {
         assertTrue(newer("v4.48.0-001", "v4.48.0-1438-g2a10d2506")); assertTrue(newer("v4.48.0-001", "v4.48.0-rock2")); assertFalse(newer("v4.48.0-001", "v4.48.0-001"))
         assertTrue(newer("v4.49.0-001", "v4.48.0-012")); assertTrue(newer("v4.48.0-001", null))
         assertTrue(newer("2.10", "2.9")); assertTrue(newer("3", "2.9.1")); assertFalse(newer("2.6", "2.6")); assertFalse(newer("2.5", "2.6"))
-        assertEquals("4.48.0.001", version("v4.48.0-001")); assertEquals("2v29.655.001", version("2v29.655-001")); assertEquals("2v30.001", version("2v30-001"))
+        assertEquals("4.48.0.001", version("v4.48.0-001")); assertEquals("2v29.655", version("2v29.655-001")); assertEquals("2v29.655.002", version("2v29.655-002")); assertEquals("2v30", version("2v30-001"))
     }
 
     @Test fun betaUntilItIsReleased() {

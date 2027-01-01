@@ -495,8 +495,8 @@ fun duration(seconds: Int) = when {
     else -> "${(seconds + 30) / 60} min"
 }
 
-/** "v4.48.0-001" is "4.48.0.001"; older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
-fun version(build: String) = Regex("v?([0-9v.]+)-(\\d{3,5})").matchEntire(build)?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
+/** "v4.48.0-001" is "4.48.0.001". Espruino counts its commits itself: "2v29.655-001" is "2v29.655", and only a fix of ours shows, as "2v29.655.002". Older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
+fun version(build: String) = Regex("v?([0-9v.]+)-(\\d{3,5})").matchEntire(build)?.groupValues?.let { (_, base, ours) -> if ('v' in base && ours == "001") base else "$base.$ours" }
     ?: Regex("v?([0-9v.]+)-(\\d+(?=-g)|[0-9a-f]{8})(-g[0-9a-f]+.*)?").matchEntire(build)?.let { "${it.groupValues[1]} (${it.groupValues[2]})" } ?: build
 
 fun size(bytes: Long) = "${bytes / 1024} KB"

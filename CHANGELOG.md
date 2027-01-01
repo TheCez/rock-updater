@@ -1,5 +1,9 @@
 # Changes
 
+## 2.9
+
+- Espruino shows its own version, 2v29.655; our number only follows after a fix of ours: 2v29.655.002.
+
 ## 2.8
 
 - Versions are upstream's own, and our maintenance number behind it: 2v29.655.001, 4.48.0.001. Only a higher one is an update.

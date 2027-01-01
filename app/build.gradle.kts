@@ -11,8 +11,8 @@ android {
         applicationId = "org.rockupdater"
         minSdk = 31
         targetSdk = 36
-        versionCode = 10
-        versionName = "2.8"
+        versionCode = 11
+        versionName = "2.9"
     }
     // The release key: its file and password come from the environment; without them, this computer's debug key
     val key = System.getenv("ROCK_APP_KEY")

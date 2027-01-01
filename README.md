@@ -20,13 +20,11 @@ No account, no tracking: it only talks to GitHub and to your watch.
 
 ## The first time
 
-The watch needs Espruino's bootloader once, in place of its original firmware. That step is the work of others:
+1. Follow [fanoush's guide](https://github.com/fanoush/ds-d6/tree/master/espruino/DFU/Magic3) carefully, until the watch shows up as `DfuTarg`.
+2. With this app, install **Espruino** first.
+3. Once Espruino has started, switch to **PebbleOS** from there.
 
-1. [DaFlasher](https://github.com/atc1441/DaFlasherFiles) by atc1441 puts a first Espruino on the watch
-2. [fanoush's guide](https://github.com/fanoush/ds-d6/tree/master/espruino/DFU/Magic3) installs the bootloader; the watch then shows up as `DfuTarg`
-
-DaFlasher is only needed this once; a watch that already shows up as `DfuTarg` doesn't need it. Then, with this app: install **Espruino first**, let it start, and switch to PebbleOS from there. All steps:
-[how to install](https://github.com/TheCez/rock-releases#install).
+From then on, update and switch as you like. More: [how to install](https://github.com/TheCez/rock-releases#install).
 
 ## How an update works
 

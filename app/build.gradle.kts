@@ -11,12 +11,18 @@ android {
         applicationId = "org.rockupdater"
         minSdk = 31
         targetSdk = 36
-        versionCode = 7
-        versionName = "2.5"
+        versionCode = 8
+        versionName = "2.6"
+    }
+    // The release key: its file and password come from the environment; without them, this computer's debug key
+    val key = System.getenv("ROCK_APP_KEY")
+    if (key != null) signingConfigs.create("rock") {
+        storeFile = file(key); keyAlias = "rock"
+        storePassword = System.getenv("ROCK_APP_KEY_PASSWORD"); keyPassword = storePassword
     }
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (key != null) "rock" else "debug")
         }
     }
     testOptions {

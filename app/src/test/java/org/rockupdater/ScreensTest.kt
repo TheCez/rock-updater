@@ -35,15 +35,16 @@ class ScreensTest {
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private var started: Pair<Os, Boolean>? = null
+    private var asked: Release? = null
     private val info = WatchInfo(Os.PEBBLE, "Pebble 3A7F", "00:11", BUNDLE.build, 82, BUNDLE.assetsCrc)
     private val espruino = WatchInfo(Os.ESPRUINO, "Espruino C16 3a7f", "00:22", ESPRUINO.build, 74, null)
     private val both = mapOf(Os.PEBBLE to BUNDLE, Os.ESPRUINO to ESPRUINO)
 
-    private fun show(name: String, dark: Boolean, watch: WatchState, saved: Map<Os, Bundle> = both, update: UpdateState = UpdateState.Idle, speed: Float? = null, file: FileState = FileState.None, known: Long? = null, copies: Map<Os, String?> = emptyMap()) {
+    private fun show(name: String, dark: Boolean, watch: WatchState, saved: Map<Os, Bundle> = both, update: UpdateState = UpdateState.Idle, speed: Float? = null, file: FileState = FileState.None, known: Long? = null, copies: Map<Os, String?> = emptyMap(), online: Online = Online()) {
         rule.mainClock.autoAdvance = false // the waves never stop
         rule.setContent {
             AppTheme(dark, dynamic = false) {
-                App(watch, saved, file, update, false, known, copies, speed, {}, {}, {}, {}, { os, assets -> started = os to assets }, {}, {})
+                App(watch, saved, file, update, false, known, copies, speed, {}, {}, {}, {}, { os, assets -> started = os to assets }, {}, {}, online, {}, { asked = it })
             }
         }
         rule.mainClock.advanceTimeBy(1500)
@@ -94,6 +95,21 @@ class ScreensTest {
         press("Switch to PebbleOS")
         assertEquals(Os.PEBBLE to true, started)
     }
+    private fun release(os: Os?, version: String, beta: Boolean) = Release(os, version, beta, "", 2_000_000, "")
+    @Test fun latestAndBeta() {
+        val offers = mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), release(Os.PEBBLE, "v4.49.0-rock17", true)), null to Offers(release(null, "2.7", false)))
+        show("14_offers", false, WatchState.Connected(info), online = Online(offers, "2.6"))
+        press("Download beta 4.49.0 (17)"); assertEquals("v4.49.0-rock17", asked!!.version)
+        press("Download 4.48.0 (16)"); assertEquals("v4.48.0-rock16", asked!!.version)
+        press("Download 2.7"); assertEquals(null, asked!!.os)
+    }
+    @Test fun haveTheBeta() {
+        val beta = release(Os.PEBBLE, "v4.49.0-rock17", true)
+        show("15_have_beta", true, WatchState.Connected(info), saved = both + (Os.PEBBLE to BUNDLE.copy(build = beta.version)), online = Online(mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), beta)), "2.6"))
+        button("·  Beta").assertExists(); button("Go back to 4.48.0 (16)").assertExists()
+        rule.onAllNodesWithText("Download", substring = true).assertCountEquals(0)
+    }
+    @Test fun downloading() = show("16_downloading", false, WatchState.Connected(info), file = FileState.Downloading("PebbleOS 4.48.0 (16)", .4f))
     @Test fun newAssets() {
         show("4_new_assets", false, WatchState.Connected(info.copy(assetsCrc = 1)))
         press("Update PebbleOS")

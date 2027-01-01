@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private var saved by mutableStateOf<Map<Os, Bundle>>(emptyMap())
     private var file by mutableStateOf<FileState>(FileState.None)
     private var resendAssets by mutableStateOf(false)
+    private var online by mutableStateOf(Online())
 
     private val askPermissions = registerForActivityResult(RequestMultiplePermissions()) {}
     private val turnOn = registerForActivityResult(StartActivityForResult()) {}
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity() {
             saved = found + saved // a file opened meanwhile is newer
         }
         if (savedInstanceState == null) openedFile(intent)
+        DailyCheck.plan(this)
+        lookOnline()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { lookForWatch() } }
         setContent {
             val update by UpdateService.state.collectAsState()
@@ -76,6 +79,7 @@ class MainActivity : ComponentActivity() {
                         watch = WatchState.Searching
                         UpdateService.state.value = UpdateState.Idle
                     },
+                    online = online, onLook = ::lookOnline, onDownload = ::get,
                 )
             }
         }
@@ -90,15 +94,43 @@ class MainActivity : ComponentActivity() {
         if (intent.action == Intent.ACTION_VIEW) intent.data?.let(::import)
     }
 
-    private fun import(uri: Uri) {
-        if (UpdateService.state.value is UpdateState.Running) return // it is sending the current one
+    private fun lookOnline() {
+        if (online.looking) return
+        online = online.copy(looking = true, failed = false)
+        lifecycleScope.launch {
+            val found = withContext(Dispatchers.IO) { try { fetchReleases() } catch (e: Exception) { null } }
+            online = Online(found ?: online.offers, appVersion(this@MainActivity), false, found == null)
+        }
+    }
+
+    private fun get(release: Release) = take {
+        val name = "${release.os?.title ?: "Rock Updater"} ${version(release.version)}"
+        file = FileState.Downloading(name, 0f)
+        val got = download(release, java.io.File(cacheDir, "download")) { file = FileState.Downloading(name, it) }
+        try {
+            if (release.os == null) installApp(this, got) { file = FileState.Bad(it) }
+            else {
+                file = FileState.Checking
+                val bundle = importBundle(got.inputStream(), filesDir)
+                saved = saved + (bundle.os to bundle)
+            }
+        } finally { got.delete() }
+    }
+
+    private fun import(uri: Uri) = take {
+        file = FileState.Checking
+        val bundle = importBundle(contentResolver.openInputStream(uri) ?: throw BadBundle("The phone couldn't open this file."), filesDir)
+        saved = saved + (bundle.os to bundle)
+    }
+
+    /** One file at a time, and none while the watch is being sent one */
+    private fun take(work: () -> Unit) {
+        if (UpdateService.state.value is UpdateState.Running || file.busy) return
         file = FileState.Checking
         lifecycleScope.launch {
             file = withContext(Dispatchers.IO) {
                 try {
-                    val input = contentResolver.openInputStream(uri) ?: throw BadBundle("The phone couldn't open this file.")
-                    val bundle = importBundle(input, filesDir)
-                    saved = saved + (bundle.os to bundle)
+                    work()
                     FileState.None
                 } catch (e: BadBundle) {
                     FileState.Bad(e.message!!)

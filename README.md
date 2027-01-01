@@ -1,40 +1,65 @@
 # Rock Updater
 
-> Unofficial. Not made, endorsed or supported by Kospet, Core Devices, Espruino (Pur3 Ltd) or Nordic Semiconductor.
+Android app (12 or newer) for the **Kospet Rock** (Hopofit C16): updates the watch over Bluetooth, and switches it between
+[PebbleOS](https://github.com/TheCez/pebbleos-kospet-rock) and [Espruino](https://github.com/TheCez/espruino-kospet-rock). Both keep their apps
+and settings. Get it from [rock-releases](https://github.com/TheCez/rock-releases/releases).
+
+> Unofficial. Not made, endorsed or supported by Kospet, Core Devices, Espruino (Pur3 Ltd), Nordic Semiconductor or DaFlasher.
 > Pebble and PebbleOS are trademarks of Core Devices LLC. Names only say what this app works with.
 > Flashing a watch can make it unusable: at your own risk.
 
-Android app (12+) that updates a Kospet Rock and switches it between PebbleOS and Espruino (C16 Open).
-Choose each system's file once (`rock_<name>_update.zip`, `rock_espruino_update.zip`): the app keeps its own copy and sorts it
-by what's inside. Then: Update the running system, or Switch to the other one. Both systems' data stay on the watch:
-Espruino has the first 2 MB of its flash, PebbleOS the rest.
+## What it does
+
+- **Finds updates** for both systems and for itself in [rock-releases](https://github.com/TheCez/rock-releases), once a day and with *Look for new
+  versions*. Only a higher build number counts as new. A **Beta** passed the automatic checks but hasn't been tried on a watch yet.
+- **Or takes a file**: *Choose file*, for a `…_update.zip` you have.
+- **Switches quickly**: each system keeps a packed copy of itself on the watch. A 4 KB program swaps them, without a long transfer.
+- **Checks everything**: SHA-256 of each download and part, no packages that touch the bootloader, and the assets by checksum on the watch.
+
+No account, no tracking: it only talks to GitHub and to your watch.
+
+## The first time
+
+The watch needs Espruino's bootloader once, in place of its original firmware. That step is the work of others:
+
+1. [DaFlasher](https://github.com/atc1441/DaFlasherFiles) by atc1441 opens the original firmware's update mode
+2. [fanoush's guide](https://github.com/fanoush/ds-d6/tree/master/espruino/DFU/Magic3) installs the bootloader
+
+From then on, this app is enough.
+
+## How an update works
 
 1. Checks the file: firmware and (PebbleOS) assets both there, SHA-256, application packages only.
-2. Asks the watch which assets it has (CRC), and restarts it into DfuTarg. Firmware before 2027-01-01 can't: hold POWER 6 s.
-   Espruino is asked over its Bluetooth console (`dfu()`); by hand: Settings, Utilities, Reboot to DFU.
-3. Sends the asset installer if the assets differ; the watch stores and compares them, and returns to DfuTarg.
-4. Firmware, in the quickest way that works (`Way` in `Update.kt`):
-   - the watch has a copy of this version: sends the 4 KB switch program from the app's assets; it unpacks the copy into place
-   - otherwise `store.zip`: the packed firmware with the same program, which stores the copy first (replacing the old one)
-   - if the watch comes back to DfuTarg from both, or the file is older: `firmware.zip`, straight into place by the bootloader
-5. Waits for the system to run; PebbleOS's assets are checked again by CRC.
+2. Asks the watch which assets it has, and restarts it into update mode (`DfuTarg`). By hand: hold POWER for 6 seconds.
+3. Sends the asset installer if the assets differ; the watch stores and compares them.
+4. Firmware, in the quickest way that works: the switch program if the watch has a copy of this version; the packed firmware, which stores its copy
+   first; or the plain firmware, put in place by the bootloader.
+5. Waits for the system to run, and checks the assets again.
 
-Any interruption leaves the watch in DfuTarg: start the update again, or use nRF Connect with the `_dfu.zip` files.
+Any interruption leaves the watch in update mode: start the update again.
 
-- `Update.kt` the steps, `Watch.kt` Bluetooth, `Bundle.kt` the file, `UpdateService.kt` background work, `Ui.kt` screens
-- `switcher/` the switch program: `build.sh` makes the two in `app/src/main/assets`; the bundle scripts below call it for `store.zip`.
-  `test.c` cuts the power at many points, `emulate.py` runs the real programs on an emulated CPU. Copies: 0x2C0000 and 0x370000 of the
-  external flash, unused by both systems.
-- Watch side: `nordic_dfu_service.c` in PebbleOS, `asset_installer/` and `scripts/make_update_bundle.py`, `scripts/make_espruino_bundle.py` in `../kospet_rock_pebble_os`
-- Transfers: Nordic's Android DFU library (BSD-3-Clause)
+## Inside
 
-Build and test: `./build.sh [update.zip]` -> `dist/RockUpdater.apk`; the tests draw every screen into `app/build/screens`.
-Java 17, Gradle's cache and the Android SDK links live in `.tools` (not in git); without it, `./gradlew :app:assembleDebug` with your own
-JDK 17 and Android SDK. Rebuilding the switch programs needs the PebbleOS port next to this folder, as `kospet_rock_pebble_os`, and this
-folder named `kospet_rock_updater`. The APK is signed with this computer's debug key.
+- `app/src/main/java/org/rockupdater`: `Online.kt` releases and self-update, `Update.kt` the steps, `Watch.kt` Bluetooth, `Bundle.kt` the update file,
+  `UpdateService.kt` background work, `Ui.kt` screens
+- `switcher/`: the switch program, and the scripts that make update files. `test.c` cuts the power at many points, `emulate.py` runs the real
+  programs on an emulated chip. The stored copies are at `0x2C0000` (PebbleOS) and `0x370000` (Espruino) of the external flash.
+
+`./build.sh [update.zip]` tests and builds `dist/RockUpdater.apk` with JDK 17 and the Android SDK; the tests draw every screen into
+`app/build/screens`. Without the release key (`ROCK_APP_KEY`, `ROCK_APP_KEY_PASSWORD`) it signs with your debug key.
+
+**A new version:** raise `versionCode` and `versionName` in `app/build.gradle.kts`, describe it in `CHANGELOG.md`, push. It appears as a beta;
+**Release** in rock-releases makes it the latest. Secrets: `ROCK_APP_KEY` (base64 of the key store), `ROCK_APP_KEY_PASSWORD`, `RELEASES_KEY`.
+
+## Credits
+
+**atc1441 and [DaFlasher](https://github.com/atc1441/DaFlasherFiles)**, who opened these watches in the first place: without that
+work nothing here could be installed. No DaFlasher code or file is used or included.
+**[fanoush](https://github.com/fanoush/ds-d6)** for the Rock's bootloader and its guide, **Gordon Williams** for [Espruino](https://www.espruino.com),
+**[jeffmer](https://github.com/jeffmer/WatchApps)** for the Rock's first Espruino apps, **Core Devices** for PebbleOS, **Nordic Semiconductor** for the
+DFU library (BSD-3-Clause).
 
 ## Licence
 
-Apache License 2.0, see `LICENSE`. What the app contains, with its notices: `app/src/main/assets/licences.txt`, also in the app under
-"About and licences". The switch programs are signed with Espruino's development key, which Espruino publishes on purpose
-(`targets/nrf5x_dfu`): the watch's bootloader only takes packages signed with it.
+Apache License 2.0, see `LICENSE`. What the app contains, with its notices: `app/src/main/assets/licences.txt`, also in the app. The switch
+programs are signed with Espruino's development key, which Espruino publishes on purpose: the watch's bootloader only takes packages signed with it.

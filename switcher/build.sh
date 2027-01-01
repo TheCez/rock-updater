@@ -3,8 +3,10 @@
 #   build.sh                                   the two small ones, into the app's assets
 #   build.sh <0|1> <firmware_dfu.zip> <out.zip>  a self-storing firmware (0 PebbleOS, 1 Espruino), for the update files
 set -euo pipefail
-D="$(cd "$(dirname "$0")" && pwd)"; P="$(cd "$D/../../kospet_rock_pebble_os" && pwd)"
-T="$P/.sdk/arm-none-eabi/bin/arm-none-eabi"; PY="$P/.venv/bin/python"; KEY="$P/keys/espruino_dfu_private_key.pem"
+# Needs an Arm GCC (ROCK_ARM: its prefix), Nordic's nrfutil with nrf5sdk-tools (ROCK_NRFUTIL), Espruino's published development key (ROCK_KEY)
+# and Python with cryptography and unicorn (ROCK_PY). The two firmware repositories' scripts set these.
+D="$(cd "$(dirname "$0")" && pwd)"
+T="${ROCK_ARM:-arm-none-eabi}"; PY="${ROCK_PY:-python3}"; KEY="${ROCK_KEY:?path of dfu_private_key.pem}"; NRFUTIL="${ROCK_NRFUTIL:-nrfutil}"
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 
 make_zip() { # slot, out.zip, name, extra gcc flags
@@ -13,9 +15,9 @@ make_zip() { # slot, out.zip, name, extra gcc flags
     -Wall -Wextra -Werror -Wno-override-init -DSLOT="$slot" "$@" -I"$D" -T "$D/link.ld" -Wl,--gc-sections,--no-warn-rwx-segments "$D/main.c" -lgcc -o "$W/$n.elf"
   "$T-objcopy" -O ihex "$W/$n.elf" "$W/$n.hex"
   rm -f "$out"
-  "$HOME/.nrfutil/bin/nrfutil" nrf5sdk-tools pkg generate "$out" --application "$W/$n.hex" --application-version 0xff \
+  "$NRFUTIL" nrf5sdk-tools pkg generate "$out" --application "$W/$n.hex" --application-version 0xff \
     --hw-version 52 --sd-req 0xa9,0xb6,0xae --key-file "$KEY" >/dev/null
-  "$PY" "$P/scripts/rock_dfu_check.py" "$out" "$W/$n.elf" "$KEY"
+  "$PY" "$D/rock_dfu_check.py" "$out" "$W/$n.elf" "$KEY"
 }
 
 if [ $# = 0 ]; then

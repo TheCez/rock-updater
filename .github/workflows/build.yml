@@ -1,0 +1,28 @@
+# Tests and builds the app. A version that isn't in the releases repository yet goes there as a beta.
+name: Build
+on:
+  push: { branches: [main], paths: [app/**, gradle/**, '*.kts', build.sh, .github/workflows/build.yml] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17, cache: gradle }
+      - name: Test and build
+        env: { KEY: "${{ secrets.ROCK_APP_KEY }}", ROCK_APP_KEY_PASSWORD: "${{ secrets.ROCK_APP_KEY_PASSWORD }}" }
+        run: |
+          [ -n "$KEY" ] || { echo "::error::The secret ROCK_APP_KEY is missing"; exit 1; }
+          export ROCK_APP_KEY="$RUNNER_TEMP/app.p12"; base64 -d <<< "$KEY" > "$ROCK_APP_KEY"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null || true
+          ./build.sh; rm "$ROCK_APP_KEY"
+      - name: Hand over to the releases repository
+        env: { RELEASES_KEY: "${{ secrets.RELEASES_KEY }}" }
+        run: |
+          v="$(sed -n 's/.*versionName = "\(.*\)"/\1/p' app/build.gradle.kts)"
+          { echo "Android 12 or newer. Download \`RockUpdater.apk\`, open it, and allow the installation."; echo; echo "$(sed -n "/^## $v\$/,/^## /p" CHANGELOG.md | grep -v '^## ')"; echo; echo "Passed the automatic checks. Not tried on a watch yet."; } > notes.md
+          ./publish.sh "app-$v" "Rock Updater $v" notes.md dist/RockUpdater.apk

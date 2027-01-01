@@ -31,7 +31,7 @@ private val UART_TO_WATCH = UUID.fromString("6e400002-b5a3-f393-e0a9-e50e24dcca9
 private val UART_FROM_WATCH = UUID.fromString("6e400003-b5a3-f393-e0a9-e50e24dcca9e")
 /** 0x10: don't echo this line */
 const val ESPRUINO_ASK =
-    "\u0010Bluetooth.println(JSON.stringify({v:process.version,b:require(\"C16Build\").commit.substr(0,8),p:E.getBattery()}))\n"
+    "\u0010Bluetooth.println(JSON.stringify({v:process.version,b:(b=>b.build||b.commit.substr(0,8))(require(\"C16Build\")),p:E.getBattery()}))\n"
 const val ESPRUINO_RESTART = "\u0010global.dfu()\n"
 
 private val DFU_SERVICE = ParcelUuid(uuid16(0xFE59))

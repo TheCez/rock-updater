@@ -9,7 +9,7 @@ import java.util.zip.ZipInputStream
 
 /** The two systems the watch can run. Each has its own saved update, and its own part of the watch's storage. */
 enum class Os(val title: String, val slot: String, /** How its Bluetooth name starts */ val prefix: String, val example: String) {
-    PEBBLE("PebbleOS", "update", "Pebble", "rock_pt_crisp_update.zip"),
+    PEBBLE("PebbleOS", "update", "Pebble", "rock_pebbleos_update.zip"),
     ESPRUINO("Espruino", "espruino", "Espruino C16", "rock_espruino_update.zip"),
 }
 

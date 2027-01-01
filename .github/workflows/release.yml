@@ -1,8 +1,7 @@
 # The Release action of rock-releases made a beta the latest version: merge the patches or code of that build into main.
-# Looks by itself once a day, so that no repository needs access to another one.
+# Only runs when a person starts it.
 name: Merge what was released
 on:
-  schedule: [{ cron: '20 5 * * *' }]
   workflow_dispatch:
 permissions: { contents: write }
 concurrency: { group: release }

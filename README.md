@@ -1,6 +1,6 @@
 # Rock Updater
 
-Android app (12 or newer) for the **Kospet Rock** (Hopofit C16): updates the watch over Bluetooth, and switches it between
+Android app (12 or newer) for the **Kospet Rock** (also named C16): updates the watch over Bluetooth, and switches it between
 [PebbleOS](https://github.com/TheCez/pebbleos-kospet-rock) and [Espruino](https://github.com/TheCez/espruino-kospet-rock). Both keep their apps
 and settings. Get it from [rock-releases](https://github.com/TheCez/rock-releases/releases).
 

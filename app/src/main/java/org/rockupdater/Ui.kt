@@ -250,7 +250,13 @@ private fun SystemCard(
     )
     val time = speed?.let { progressAt(bundle, stepsFor(bundle.assetsCrc != null && (!same || resend), way), Step.RESTART, null, it).secondsLeft }
     Button(onStart, Modifier.fillMaxWidth().heightIn(min = 56.dp), enabled = ready, shape = RoundedCornerShape(20.dp)) {
-        val verb = when { here -> "Update"; info != null -> "Switch to"; else -> "Install" }
+        val verb = when {
+            info == null -> "Install"
+            !here -> "Switch to"
+            info.firmware == bundle.build -> "Reinstall"
+            info.firmware != null && newer(info.firmware, bundle.build) -> "Go back to this"
+            else -> "Update"
+        }
         Text("$verb ${os.title}" + (time?.let { "  ·  ${duration(it)}" } ?: ""), style = MaterialTheme.typography.titleMedium)
     }
 }
@@ -489,8 +495,8 @@ fun duration(seconds: Int) = when {
     else -> "${(seconds + 30) / 60} min"
 }
 
-/** "v4.48.0-rock16" is "4.48.0 build 16"; older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
-fun version(build: String) = Regex("v?([0-9v.]+)-rock(\\d+)").matchEntire(build)?.let { "${it.groupValues[1]} build ${it.groupValues[2]}" }
+/** "v4.48.0-001" is "4.48.0.001"; older builds "v4.48.0-1432-g7d2c7880e" and "2v29.655-1234abcd" are "4.48.0 (1432)" and "2v29.655 (1234abcd)" */
+fun version(build: String) = Regex("v?([0-9v.]+)-(\\d{3,5})").matchEntire(build)?.let { "${it.groupValues[1]}.${it.groupValues[2]}" }
     ?: Regex("v?([0-9v.]+)-(\\d+(?=-g)|[0-9a-f]{8})(-g[0-9a-f]+.*)?").matchEntire(build)?.let { "${it.groupValues[1]} (${it.groupValues[2]})" } ?: build
 
 fun size(bytes: Long) = "${bytes / 1024} KB"

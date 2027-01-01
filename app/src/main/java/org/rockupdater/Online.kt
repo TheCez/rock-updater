@@ -37,20 +37,26 @@ data class Offers(val latest: Release? = null, val beta: Release? = null) {
     val all get() = listOfNotNull(latest, beta)
 }
 
-/** "v4.48.0-rock16" is number 16, whatever comes before; builds from before the numbers are older than all. For the app, "2.10" > "2.9". */
-fun number(version: String): List<Int> = Regex("-rock(\\d+)$").find(version)?.let { listOf(it.groupValues[1].toInt()) }
-    ?: version.takeIf { it.matches(Regex("\\d+(\\.\\d+)*")) }?.split(".")?.map { it.toIntOrNull() ?: 0 } ?: listOf(0)
+private val OURS = Regex("v?(\\d+(?:[v.]\\d+)*)-(\\d{3,5})")
 
+/** "2v29.655-001" is upstream's version 2, 29, 655 and our maintenance 1; the app's "2.10" has no second part. null: a build from before these numbers. */
+private fun parts(version: String): Pair<List<Int>, Int>? {
+    val (base, ours) = OURS.matchEntire(version)?.destructured ?: if (version.matches(Regex("\\d+(\\.\\d+)*"))) Regex("(.*)()").matchEntire(version)!!.destructured else return null
+    return base.split('v', '.').map { it.toIntOrNull() ?: 0 } to (ours.toIntOrNull() ?: 0)
+}
+
+/** Upstream's version counts first, then ours. Anything numbered is newer than a build from before the numbers. */
 fun newer(a: String, b: String?): Boolean {
-    val x = number(a); val y = b?.let(::number) ?: return true
-    for (i in 0 until maxOf(x.size, y.size)) x.getOrElse(i) { 0 }.compareTo(y.getOrElse(i) { 0 }).let { if (it != 0) return it > 0 }
-    return false
+    val (x, m) = parts(a) ?: return false
+    val (y, n) = b?.let(::parts) ?: return true
+    for (i in 0 until maxOf(x.size, y.size)) x.getOrElse(i) { -1 }.compareTo(y.getOrElse(i) { -1 }).let { if (it != 0) return it > 0 }
+    return m > n
 }
 
 /** Reads GitHub's list of releases. Anything that isn't exactly as expected is left out. */
 fun readReleases(json: String): Map<Os?, Offers> {
     val list = JSONArray(json)
-    val found = (0 until list.length()).map(list::getJSONObject).filter { !it.optBoolean("draft") }.mapNotNull { release(it) }
+    val found = (0 until list.length()).map(list::getJSONObject).filter { !it.optBoolean("draft") }.mapNotNull { release(it) }.filter { parts(it.version) != null }
     return (Os.entries + null).associateWith { os ->
         val best = { beta: Boolean -> found.filter { it.os == os && it.beta == beta }.reduceOrNull { a, b -> if (newer(b.version, a.version)) b else a } }
         val latest = best(false)

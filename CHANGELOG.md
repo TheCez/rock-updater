@@ -1,5 +1,10 @@
 # Changes
 
+## 2.8
+
+- Versions are upstream's own, and our maintenance number behind it: 2v29.655.001, 4.48.0.001. Only a higher one is an update.
+- "Reinstall" instead of "Update" when the watch already runs the saved version.
+
 ## 2.7
 
 - Says "build 2" instead of "(2)". The number only goes up when the firmware on the watch changes.

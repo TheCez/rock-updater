@@ -78,14 +78,14 @@ class ScreensTest {
 
     @Test fun sameAssets() {
         show("2_pebble", false, WatchState.Connected(info), speed = 9000f)
-        press("Update PebbleOS")
+        press("Reinstall PebbleOS")
         assertEquals(Os.PEBBLE to false, started)
         press("Switch to Espruino")
         assertEquals(Os.ESPRUINO to false, started)
     }
     @Test fun fromEspruino() {
         show("3_espruino_dark", true, WatchState.Connected(espruino), speed = 9000f, known = BUNDLE.assetsCrc)
-        press("Update Espruino")
+        press("Reinstall Espruino")
         assertEquals(Os.ESPRUINO to false, started)
         press("Switch to PebbleOS")
         assertEquals(Os.PEBBLE to false, started)
@@ -97,22 +97,26 @@ class ScreensTest {
     }
     private fun release(os: Os?, version: String, beta: Boolean) = Release(os, version, beta, "", 2_000_000, "")
     @Test fun latestAndBeta() {
-        val offers = mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), release(Os.PEBBLE, "v4.49.0-rock17", true)), null to Offers(release(null, "2.7", false)))
+        val offers = mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-016", false), release(Os.PEBBLE, "v4.49.0-017", true)), null to Offers(release(null, "2.7", false)))
         show("14_offers", false, WatchState.Connected(info), online = Online(offers, "2.6"))
-        press("Download beta 4.49.0 build 17"); assertEquals("v4.49.0-rock17", asked!!.version)
-        press("Download 4.48.0 build 16"); assertEquals("v4.48.0-rock16", asked!!.version)
+        press("Download beta 4.49.0.017"); assertEquals("v4.49.0-017", asked!!.version)
+        press("Download 4.48.0.016"); assertEquals("v4.48.0-016", asked!!.version)
         press("Download 2.7"); assertEquals(null, asked!!.os)
     }
     @Test fun haveTheBeta() {
-        val beta = release(Os.PEBBLE, "v4.49.0-rock17", true)
-        show("15_have_beta", true, WatchState.Connected(info), saved = both + (Os.PEBBLE to BUNDLE.copy(build = beta.version)), online = Online(mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-rock16", false), beta)), "2.6"))
-        button("·  Beta").assertExists(); button("Go back to 4.48.0 build 16").assertExists()
+        val beta = release(Os.PEBBLE, "v4.49.0-017", true)
+        show("15_have_beta", true, WatchState.Connected(info), saved = both + (Os.PEBBLE to BUNDLE.copy(build = beta.version)), online = Online(mapOf(Os.PEBBLE to Offers(release(Os.PEBBLE, "v4.48.0-016", false), beta)), "2.6"))
+        button("·  Beta").assertExists(); button("Go back to 4.48.0.016").assertExists()
         rule.onAllNodesWithText("Download", substring = true).assertCountEquals(0)
     }
-    @Test fun downloading() = show("16_downloading", false, WatchState.Connected(info), file = FileState.Downloading("PebbleOS 4.48.0 build 16", .4f))
+    @Test fun updateOnlyWhenNewer() {
+        show("17_update", false, WatchState.Connected(info.copy(firmware = "v4.48.0-001")), saved = both + (Os.PEBBLE to BUNDLE.copy(build = "v4.48.0-002")))
+        button("Update PebbleOS").assertExists()
+    }
+    @Test fun downloading() = show("16_downloading", false, WatchState.Connected(info), file = FileState.Downloading("PebbleOS 4.48.0.016", .4f))
     @Test fun newAssets() {
         show("4_new_assets", false, WatchState.Connected(info.copy(assetsCrc = 1)))
-        press("Update PebbleOS")
+        press("Reinstall PebbleOS")
         assertEquals(Os.PEBBLE to true, started)
     }
     @Test fun versionNames() {
@@ -122,7 +126,7 @@ class ScreensTest {
     }
     @Test fun oldFirmware() {
         show("4_old_firmware", false, WatchState.Connected(info.copy(assetsCrc = null)), known = BUNDLE.assetsCrc)
-        press("Update PebbleOS")
+        press("Reinstall PebbleOS")
         assertEquals(Os.PEBBLE to true, started)
     }
     @Test fun updateMode() {
@@ -132,7 +136,7 @@ class ScreensTest {
     }
     @Test fun lowBattery() {
         show("5_low_battery", false, WatchState.Connected(info.copy(battery = 12)))
-        button("Update PebbleOS").assertIsNotEnabled()
+        button("Reinstall PebbleOS").assertIsNotEnabled()
         button("Switch to Espruino").assertIsNotEnabled()
     }
     @Test fun quickSwitch() {

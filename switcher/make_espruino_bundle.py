@@ -18,10 +18,10 @@ assert list(manifest) == ["application"], "application only"
 app = z.read(manifest["application"]["bin_file"])
 assert commit.encode() in app, "the firmware is from another commit"
 assert b"Flash after Storage is reserved" in app, "this build could overwrite PebbleOS's data"
-versions = set(re.findall(rb"\b2v\d\d\.\d+\b", app))
-assert len(versions) == 1, versions
-assert release["c16_build"].encode() in app, "the firmware has another build number"
-build = versions.pop().decode() + "-" + release["c16_build"]  # as the app reads it from the watch
+build = release["version"]  # 2v29.655-001; the app reads both halves from the watch
+base, ours = build.split("-")
+assert re.search(rb"(?<![\w.])" + re.escape(base.encode()) + rb"(?![\w.])", app), "the firmware reports another Espruino version"
+assert b'build="%s"' % ours.encode() in app, "the firmware has another maintenance number"
 with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([os.path.join(os.path.dirname(os.path.abspath(__file__)), "build.sh"), "1", fw, tmp + "/store.zip"], check=True)
     store = open(tmp + "/store.zip", "rb").read()
